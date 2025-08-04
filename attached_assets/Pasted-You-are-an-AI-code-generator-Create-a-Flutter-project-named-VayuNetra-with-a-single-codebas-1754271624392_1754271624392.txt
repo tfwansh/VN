@@ -1,0 +1,51 @@
+You are an AI code generator. Create a **Flutter** project named **VayuNetra** with a single codebase delivering two modes—**Citizen** and **Admin**—and replicating the full feature set of IQAir/AirVisual. The goal is a frontend-only MVP powered by **mock data**, with clean separation so real backend APIs (FastAPI endpoints) can be “swapped in” later with minimal changes.
+
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+1. PROJECT STRUCTURE
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+/lib
+  /core        → shared models, theme, constants, utilities  
+  /services    → API service classes (return mock JSON from assets)  
+  /widgets     → reusable UI components (buttons, cards, map pins)  
+  /views
+    /citizen   → all citizen-mode screens and widgets  
+    /admin     → all admin-mode screens and widgets  
+  main.dart   → RoleSelectorScreen switches between CitizenHome and AdminHome  
+
+Assets:
+/assets/mock/
+  districts.json
+  aqi_live.json
+  forecast_72h.json
+  history_7d.json
+  weather.json
+  advisories.json
+  hazards.json
+/icons/     → hazard pin icons (fire, industry, flood, crop burn)  
+
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+2. STATE MANAGEMENT & DEPENDENCIES
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+• Use **Riverpod** (or GetX) for state and dependency injection  
+• JSON parsing via **json_serializable**  
+• Charts: **fl_chart** (forecast & history)  
+• Mapping: **flutter_map** with OpenStreetMap tiles + custom tile URLs for heatmap overlays (/tiles/{z}/{x}/{y}.png)  
+• Notifications: **firebase_messaging** (mocked for demo)  
+• Voice: **speech_to_text** + **flutter_tts** + simple intent-mapping layer  
+• Offline cache: **Hive** or **shared_preferences** for last-known data  
+
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+3. MOCKED API SERVICE INTERFACE (lib/services/api_service.dart)
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+```dart
+class ApiService {
+  Future<List<District>> getDistricts();        // loads districts.json
+  Future<AQIPoint> getLiveAQI(String districtId);        // loads aqi_live.json
+  Future<List<AQIPoint>> getForecast72h(String districtId); // forecast_72h.json
+  Future<List<AQIPoint>> getHistory7d(String districtId);   // history_7d.json
+  Future<WeatherPoint> getWeather(String districtId);       // weather.json
+  Future<HealthAdvisory> getAdvisory(int aqi, String profile); // advisories.json
+  Future<List<HazardEvent>> getHazards();                   // hazards.json
+  Future<void> triggerEmergency(String districtId);         // simulate POST /emergency
+  Future<File> exportCsv(List<String> districtIds);         // simulate CSV export
+}

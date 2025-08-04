@@ -1,0 +1,79 @@
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+4. CITIZEN MODE FEATURES (lib/views/citizen)
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+
+    Home Screen: user’s district auto-selected (or pick), shows current AQI card with color band, dominant pollutant, last-updated timestamp.
+
+    Map Screen: global/inter-district map with heatmap overlay (load tiles) + hazard pins (from getHazards). Tapping a pin opens DistrictDetail screen.
+
+    DistrictDetail Screen:
+
+        Live AQI + category legend
+
+        72-hour forecast chart (line + colored band)
+
+        7-day history chart
+
+        Weather stats: temperature, wind speed/direction, humidity, pressure
+
+        Primary pollutants breakdown (PM2.5, PM10, NO₂, O₃, CO, SO₂)
+
+        Health advisory panel (text + icon)
+
+        Trend summary notes (“AQI here has increased 12% vs last week; top polluted cities ranking”)
+
+    Notifications: subscribe to FCM topic “dist-{id}”; display simulated local notifications in-app.
+
+    Voice Assistant: floating mic button; transcribe query, map to intents (“safe to run?”, “forecast tomorrow”) and display relevant screens/text.
+
+    Offline Mode: cache last loaded JSON per endpoint; if offline, load cache and show “stale data” banner.
+
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+5. ADMIN MODE FEATURES (lib/views/admin)
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+
+    Dashboard Screen: full-screen map with heatmap + hazard pins; filter controls for pollutant, severity thresholds.
+
+    District Table Screen: sortable table of all districts with columns: AQI, trend slope (↑/↓), risk rating, forecast breach flag.
+
+    Alert Control: manual “Trigger Emergency” button per district → calls triggerEmergency (shows snackbar “Emergency alert sent”).
+
+    CSV Export: multi-select districts and “Export CSV” button → calls exportCsv → offers file save/share.
+
+    Analytics Screen: display MAE/RMSE/SHAP drift dummy graphs (use fl_chart bar/line with mock values).
+
+    Station Management (optional future): list stations, add/edit metadata via simple forms.
+
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+6. UI/UX GUIDELINES
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+
+    Light/dark theme toggle
+
+    AQI color scheme per CPCB:
+
+        0–50 Green, 51–100 Yellow, 101–200 Orange, 201–300 Red, 301–400 Purple, 401+ Maroon
+
+    Charts use gradient backgrounds matching AQI bands
+
+    Hazard pins with distinct icons/colors (fire, factory, flood, crop burn)
+
+    Smooth map animations and drill-down transitions
+
+    Consistent typography, padding, responsive layouts
+
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+7. DELIVERY & USAGE
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+
+    Fully mocked—no real backend needed for demo
+
+    Swapping to real endpoints: replace ApiService mock methods with real HTTP calls to FastAPI endpoints:
+    /districts, /live, /forecast, /history, /weather, /advisories, /hazards, /emergency, /export
+
+    Use Riverpod providers to inject ApiService implementation
+
+    Include README with setup, how to run on device & web, and how to switch to real service
+
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+Now generate the complete Flutter project skeleton (pubspec.yaml, lib folder, asset stubs, model & service classes, and stub UI pages) per above spec, fully wired to mock data, so I can demo all functionality immediately and plug in real APIs later.
