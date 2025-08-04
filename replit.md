@@ -4,6 +4,24 @@
 
 VayuNetra is a comprehensive web application for real-time air quality monitoring, providing both citizen and administrative interfaces. The system offers live AQI data, forecasting, historical trends, weather information, and hazard tracking. Built as a full-stack application with React frontend and Express backend, it features dual-mode architecture serving different user types with tailored experiences.
 
+## Recent Changes (August 2025)
+
+### Documentation and Deployment Setup
+- **Comprehensive README**: Added complete documentation covering installation, deployment, API endpoints, UI guide, and development workflow
+- **Deployment Guide**: Created detailed DEPLOYMENT.md with platform-specific instructions for Replit, Vercel, Railway, Heroku, and Docker
+- **Contributing Guidelines**: Added CONTRIBUTING.md with development guidelines, code style, and contribution process
+- **Docker Configuration**: Added Dockerfile and docker-compose.yml for containerized deployment
+- **Environment Setup**: Created .env.example with all configuration options
+- **License**: Added MIT license for open-source distribution
+
+### Production Readiness
+- Docker containerization with multi-stage builds
+- Environment variable configuration
+- Production deployment scripts
+- Health check endpoints
+- Database migration setup
+- Security configuration guidelines
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
