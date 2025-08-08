@@ -1,176 +1,344 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { RefreshCw, Plus, Minus, Flame, Factory, Droplets, Wheat } from "lucide-react";
-import { useDistricts, useHazards } from "@/lib/api";
-import { getAqiCategory, HAZARD_ICONS } from "@/lib/constants";
+import { MapContainer, TileLayer, Marker, Popup, LayersControl } from "react-leaflet";
+import { LatLngExpression, DivIcon } from "leaflet";
+import "leaflet/dist/leaflet.css";
 import AqiLegend from "./aqi-legend";
+import MeteorologicalHeatmap from "./meteorological-heatmap";
+import { useState } from "react";
 
-interface AirQualityMapProps {
-  isAdmin?: boolean;
-  onDistrictClick?: (districtId: string) => void;
-}
+const emojiMarker = new DivIcon({
+  className: "",
+  html: `<div style="font-size: 32px;">🌫️</div>`,
+  iconSize: [32, 32],
+  iconAnchor: [16, 32],
+});
 
-export default function AirQualityMap({ isAdmin = false, onDistrictClick }: AirQualityMapProps) {
-  const { data: districts } = useDistricts();
-  const { data: hazards } = useHazards();
+const center: LatLngExpression = [20.5937, 78.9629];
 
-  const getHazardIcon = (type: string) => {
-    switch (type) {
-      case "fire":
-        return <Flame className="text-red-600" size={12} />;
-      case "industry": 
-        return <Factory className="text-gray-600" size={12} />;
-      case "flood":
-        return <Droplets className="text-blue-600" size={12} />;
-      case "crop_burn":
-        return <Wheat className="text-orange-600" size={12} />;
-      default:
-        return null;
-    }
-  };
+const meteorologicalLayers = [
+  { id: 'temperature', name: '🌡️ Temperature', unit: '°C', color: 'temperature' },
+  { id: 'humidity', name: '💧 Humidity', unit: '%', color: 'humidity' },
+  { id: 'windSpeed', name: '💨 Wind Speed', unit: 'km/h', color: 'wind' },
+  { id: 'pressure', name: '🌀 Pressure', unit: 'hPa', color: 'pressure' },
+  { id: 'precipitation', name: '🌧️ Precipitation', unit: 'mm', color: 'precipitation' },
+  { id: 'uvIndex', name: '☀️ UV Index', unit: '', color: 'uv' }
+];
 
-  // Mock AQI values for districts
-  const mockAqiData: { [key: string]: number } = {
-    "DL001": 253, // Delhi
-    "MH001": 178, // Mumbai  
-    "KA001": 95,  // Bangalore
-    "UP001": 315, // Kanpur
-    "GA001": 42,  // Goa
-  };
+export default function AirQualityMap() {
+  const [activeHeatmapLayer, setActiveHeatmapLayer] = useState<string | null>('temperature');
+  const [heatmapIntensity, setHeatmapIntensity] = useState(0.7);
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="border-b border-gray-200 dark:border-gray-700">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-semibold">
-            {isAdmin ? "Real-time Air Quality Map" : "Air Quality Map"}
-          </CardTitle>
-          <div className="flex space-x-2">
-            {isAdmin && (
-              <Select defaultValue="all">
-                <SelectTrigger className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Pollutants</SelectItem>
-                  <SelectItem value="pm25">PM2.5</SelectItem>
-                  <SelectItem value="pm10">PM10</SelectItem>
-                  <SelectItem value="no2">NO₂</SelectItem>
-                  <SelectItem value="o3">O₃</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-            <Button size="sm" variant="outline" data-testid="button-refresh-map">
-              <RefreshCw size={16} className="mr-1" />
-              Refresh
-            </Button>
-          </div>
-        </div>
-        <p className="text-gray-600 dark:text-gray-400 text-sm">Real-time AQI data across regions</p>
-      </CardHeader>
-      
-      {!isAdmin && (
-        <div className="p-4 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="default" data-testid="filter-heatmap">Heatmap</Badge>
-            <Badge variant="outline" data-testid="filter-stations">Stations</Badge>
-            <Badge variant="outline" data-testid="filter-hazards">Hazards</Badge>
-            <Badge variant="outline" data-testid="filter-wind">Wind</Badge>
-          </div>
-        </div>
-      )}
-
-      <CardContent className="p-0">
-        <div className="relative h-96 bg-gradient-to-br from-green-100 via-yellow-100 to-red-100 dark:from-green-900/20 dark:via-yellow-900/20 dark:to-red-900/20">
-          {/* Mock map visualization with district pins */}
-          {districts?.map((district) => {
-            const aqi = mockAqiData[district.id] || 100;
-            const category = getAqiCategory(aqi);
-            
-            // Mock positioning based on coordinates
-            const position = {
-              top: `${(90 - district.coordinates.lat) * 1.5}%`,
-              left: `${(district.coordinates.lng - 68) * 1.2}%`,
-            };
-
-            return (
-              <div
-                key={district.id}
-                className="absolute cursor-pointer transition-transform hover:scale-110"
-                style={position}
-                onClick={() => onDistrictClick?.(district.id)}
-                data-testid={`district-pin-${district.id}`}
-              >
-                <div className={`${category.color} text-white rounded-full w-12 h-12 flex items-center justify-center text-xs font-bold shadow-lg ${aqi > 200 ? 'animate-pulse' : ''}`}>
-                  {aqi}
-                </div>
-                <div className="text-xs text-center mt-1 font-medium text-gray-900 dark:text-white">
-                  {district.name}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Hazard pins */}
-          {hazards?.map((hazard) => (
-            <div
-              key={hazard.id}
-              className="absolute"
-              style={{
-                top: `${(90 - hazard.coordinates.lat) * 1.5}%`,
-                left: `${(hazard.coordinates.lng - 68) * 1.2}%`,
-              }}
-              data-testid={`hazard-pin-${hazard.type}`}
+    <div className="air-quality-map-wrapper">
+      {/* Controls Panel */}
+      <div className="controls-panel">
+        <h3>🌍 Meteorological Layers</h3>
+        <div className="layer-controls">
+          <button 
+            className={`layer-btn ${activeHeatmapLayer === null ? 'active' : ''}`}
+            onClick={() => setActiveHeatmapLayer(null)}
+          >
+            🗺️ Base Map Only
+          </button>
+          {meteorologicalLayers.map((layer) => (
+            <button
+              key={layer.id}
+              className={`layer-btn ${activeHeatmapLayer === layer.id ? 'active' : ''}`}
+              onClick={() => setActiveHeatmapLayer(layer.id)}
             >
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center shadow-lg ${
-                hazard.severity === 'critical' ? 'bg-red-600' :
-                hazard.severity === 'high' ? 'bg-orange-600' :
-                hazard.severity === 'medium' ? 'bg-yellow-600' : 'bg-gray-600'
-              } text-white`}>
-                {getHazardIcon(hazard.type)}
-              </div>
-            </div>
+              {layer.name}
+            </button>
           ))}
-
-          {/* Map zoom controls */}
-          <div className="absolute top-4 right-4 flex flex-col space-y-1">
-            <Button variant="outline" size="sm" className="w-8 h-8 p-0" data-testid="button-zoom-in">
-              <Plus size={16} />
-            </Button>
-            <Button variant="outline" size="sm" className="w-8 h-8 p-0" data-testid="button-zoom-out">
-              <Minus size={16} />
-            </Button>
+        </div>
+        
+        {activeHeatmapLayer && (
+          <div className="intensity-control">
+            <label>Heatmap Intensity: {Math.round(heatmapIntensity * 100)}%</label>
+            <input
+              type="range"
+              min="0.1"
+              max="1"
+              step="0.1"
+              value={heatmapIntensity}
+              onChange={(e) => setHeatmapIntensity(Number(e.target.value))}
+            />
           </div>
+        )}
+      </div>
 
-          {isAdmin && (
-            <div className="absolute top-4 left-4 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-3">
-              <h4 className="font-medium text-gray-900 dark:text-white mb-2 text-sm">Map Controls</h4>
-              <div className="space-y-2">
-                <label className="flex items-center text-sm">
-                  <input type="checkbox" defaultChecked className="mr-2" />
-                  <span>Heatmap</span>
-                </label>
-                <label className="flex items-center text-sm">
-                  <input type="checkbox" defaultChecked className="mr-2" />
-                  <span>Stations</span>
-                </label>
-                <label className="flex items-center text-sm">
-                  <input type="checkbox" defaultChecked className="mr-2" />
-                  <span>Hazards</span>
-                </label>
-                <label className="flex items-center text-sm">
-                  <input type="checkbox" className="mr-2" />
-                  <span>Wind Flow</span>
-                </label>
+      {/* Map Container */}
+      <div className="map-container">
+        <MapContainer 
+          center={center} 
+          zoom={5} 
+          style={{ height: "100%", width: "100%" }}
+        >
+          <LayersControl position="topright">
+            <LayersControl.BaseLayer checked name="OpenStreetMap">
+              <TileLayer
+                attribution='&copy; OpenStreetMap contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+            </LayersControl.BaseLayer>
+            
+            <LayersControl.BaseLayer name="Satellite">
+              <TileLayer
+                attribution='&copy; Esri'
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+              />
+            </LayersControl.BaseLayer>
+            
+            <LayersControl.BaseLayer name="Dark Mode">
+              <TileLayer
+                attribution='&copy; CartoDB'
+                url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+              />
+            </LayersControl.BaseLayer>
+          </LayersControl>
+          
+          <Marker position={center} icon={emojiMarker}>
+            <Popup>🌫️ AQI: 180 (Unhealthy)</Popup>
+          </Marker>
+
+          {/* Meteorological Heatmap */}
+          {activeHeatmapLayer && (
+            <MeteorologicalHeatmap 
+              layer={activeHeatmapLayer}
+              intensity={heatmapIntensity}
+            />
+          )}
+        </MapContainer>
+      </div>
+
+      {/* Legend Outside the Map Frame */}
+      <div className="legend-container">
+        <AqiLegend />
+        
+        {activeHeatmapLayer && (
+          <div className="heatmap-legend">
+            <h4>
+              {meteorologicalLayers.find(l => l.id === activeHeatmapLayer)?.name} Heatmap
+            </h4>
+            <div className="heatmap-scale">
+              <div className="scale-bar">
+                <div className="gradient-bar" data-layer={activeHeatmapLayer}></div>
+              </div>
+              <div className="scale-labels">
+                <span>Low</span>
+                <span>Medium</span>
+                <span>High</span>
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
+      </div>
 
-        <AqiLegend />
-      </CardContent>
-    </Card>
+      {/* Use regular CSS instead of styled-jsx */}
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          .air-quality-map-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+          }
+
+          .controls-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(229, 231, 235, 0.8);
+          }
+
+          .controls-panel h3 {
+            margin: 0 0 16px 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #374151;
+            text-align: center;
+          }
+
+          .layer-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+          }
+
+          .layer-btn {
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            background: white;
+            color: #374151;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+          }
+
+          .layer-btn:hover {
+            border-color: #3b82f6;
+            background: #f8fafc;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+          }
+
+          .layer-btn.active {
+            border-color: #3b82f6;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+            transform: translateY(-1px);
+          }
+
+          .intensity-control {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 16px;
+            background: rgba(249, 250, 251, 0.8);
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+          }
+
+          .intensity-control label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            text-align: center;
+          }
+
+          .intensity-control input[type="range"] {
+            width: 100%;
+            height: 8px;
+            background: linear-gradient(to right, #e5e7eb, #3b82f6);
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+          }
+
+          .intensity-control input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #3b82f6;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+          }
+
+          .map-container {
+            height: 600px;
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(229, 231, 235, 0.3);
+          }
+
+          .legend-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(229, 231, 235, 0.8);
+          }
+
+          .heatmap-legend h4 {
+            margin: 0 0 16px 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #374151;
+            text-align: center;
+          }
+
+          .heatmap-scale {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+          }
+
+          .scale-bar {
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+          }
+
+          .gradient-bar {
+            height: 100%;
+            width: 100%;
+          }
+
+          .gradient-bar[data-layer="temperature"] {
+            background: linear-gradient(to right, #3b82f6, #10b981, #f59e0b, #ef4444);
+          }
+
+          .gradient-bar[data-layer="humidity"] {
+            background: linear-gradient(to right, #fbbf24, #3b82f6, #1e40af);
+          }
+
+          .gradient-bar[data-layer="windSpeed"] {
+            background: linear-gradient(to right, #e5e7eb, #6b7280, #1f2937, #000000);
+          }
+
+          .gradient-bar[data-layer="pressure"] {
+            background: linear-gradient(to right, #7c3aed, #3b82f6, #10b981);
+          }
+
+          .gradient-bar[data-layer="precipitation"] {
+            background: linear-gradient(to right, rgba(96, 165, 250, 0.2), #60a5fa, #1d4ed8, #1e3a8a);
+          }
+
+          .gradient-bar[data-layer="uvIndex"] {
+            background: linear-gradient(to right, #10b981, #f59e0b, #ef4444, #7c2d12);
+          }
+
+          .scale-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 500;
+            color: #6b7280;
+          }
+
+          /* Responsive Design */
+          @media screen and (min-width: 1024px) {
+            .air-quality-map-wrapper {
+              flex-direction: row;
+              align-items: flex-start;
+            }
+
+            .map-container {
+              flex: 1;
+            }
+
+            .legend-container {
+              flex-shrink: 0;
+              width: 300px;
+              margin-left: 16px;
+            }
+          }
+
+          @media screen and (max-width: 768px) {
+            .layer-controls {
+              grid-template-columns: 1fr;
+            }
+            
+            .map-container {
+              height: 450px;
+            }
+          }
+        `
+      }} />
+    </div>
   );
 }

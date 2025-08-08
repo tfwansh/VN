@@ -1,0 +1,1489 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VayuNetra - Air Quality Monitoring</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'aqi-good': '#22C55E',
+                        'aqi-moderate': '#EAB308', 
+                        'aqi-unhealthy-sensitive': '#F97316',
+                        'aqi-unhealthy': '#EF4444',
+                        'aqi-very-unhealthy': '#A855F7',
+                        'aqi-hazardous': '#7F1D1D'
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 font-inter">
+
+    <!-- Mode Selector (Initial Screen) -->
+    <div id="modeSelector" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-blue-800">
+        <div class="text-center text-white p-8">
+            <div class="mb-8">
+                <i class="fas fa-wind text-6xl mb-4"></i>
+                <h1 class="text-4xl font-bold mb-2">VayuNetra</h1>
+                <p class="text-xl opacity-90">Real-time Air Quality Monitoring</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl">
+                <button onclick="switchToMode('citizen')" class="bg-white text-blue-800 p-8 rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
+                    <i class="fas fa-user text-4xl mb-4"></i>
+                    <h3 class="text-xl font-semibold mb-2">Citizen Mode</h3>
+                    <p class="text-gray-600">View air quality in your area</p>
+                </button>
+                
+                <button onclick="switchToMode('admin')" class="bg-white text-blue-800 p-8 rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
+                    <i class="fas fa-cog text-4xl mb-4"></i>
+                    <h3 class="text-xl font-semibold mb-2">Admin Mode</h3>
+                    <p class="text-gray-600">Monitor and manage districts</p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Citizen Mode Interface -->
+    <div id="citizenMode" class="hidden">
+        <!-- Mobile Bottom Navigation -->
+        <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
+            <div class="flex">
+                <button onclick="showCitizenTab('home')" class="flex-1 py-3 px-4 text-center citizen-tab active">
+                    <i class="fas fa-home text-xl mb-1"></i>
+                    <p class="text-xs">Home</p>
+                </button>
+                <button onclick="showCitizenTab('map')" class="flex-1 py-3 px-4 text-center citizen-tab">
+                    <i class="fas fa-map text-xl mb-1"></i>
+                    <p class="text-xs">Map</p>
+                </button>
+                <button onclick="showCitizenTab('notifications')" class="flex-1 py-3 px-4 text-center citizen-tab">
+                    <i class="fas fa-bell text-xl mb-1"></i>
+                    <p class="text-xs">Alerts</p>
+                </button>
+                <button onclick="showCitizenTab('profile')" class="flex-1 py-3 px-4 text-center citizen-tab">
+                    <i class="fas fa-user text-xl mb-1"></i>
+                    <p class="text-xs">Profile</p>
+                </button>
+            </div>
+        </div>
+
+        <!-- Citizen Header -->
+        <header class="bg-blue-600 text-white p-4 shadow-lg">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <button onclick="switchToMode('selector')" class="md:hidden">
+                        <i class="fas fa-arrow-left text-xl"></i>
+                    </button>
+                    <div>
+                        <h1 class="text-xl font-semibold">VayuNetra</h1>
+                        <p class="text-sm opacity-90">Citizen Dashboard</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- Voice Assistant Button -->
+                    <button class="bg-blue-500 hover:bg-blue-400 p-3 rounded-full transition-colors">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <!-- Theme Toggle -->
+                    <button class="bg-blue-500 hover:bg-blue-400 p-3 rounded-full transition-colors">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <!-- Back to Mode Selector (Desktop) -->
+                    <button onclick="switchToMode('selector')" class="hidden md:block bg-blue-500 hover:bg-blue-400 px-4 py-2 rounded-lg">
+                        <i class="fas fa-exchange-alt mr-2"></i>Switch Mode
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Citizen Home Tab -->
+        <div id="citizenHome" class="citizen-content p-4 pb-20 md:pb-4">
+            <!-- Location Selector -->
+            <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-map-marker-alt text-blue-600"></i>
+                        <div>
+                            <h3 class="font-semibold">Current Location</h3>
+                            <p class="text-gray-600 text-sm">New Delhi, India</p>
+                        </div>
+                    </div>
+                    <button class="text-blue-600 hover:text-blue-800">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Current AQI Card -->
+            <div class="bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold">253</h2>
+                        <p class="text-red-100">Unhealthy</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-red-100 text-sm">Dominant Pollutant</p>
+                        <p class="font-semibold">PM2.5</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-red-100">Last updated: 5 min ago</span>
+                    <span class="bg-red-400 px-2 py-1 rounded">Real-time</span>
+                </div>
+            </div>
+
+            <!-- Health Advisory -->
+            <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                <div class="flex items-start space-x-3">
+                    <div class="bg-red-100 p-2 rounded-lg">
+                        <i class="fas fa-exclamation-triangle text-red-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-semibold text-gray-900 mb-2">Health Advisory</h3>
+                        <p class="text-gray-600 text-sm mb-3">Air quality is unhealthy for sensitive groups. Limit outdoor activities and wear N95 masks when going outside.</p>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded">Avoid jogging</span>
+                            <span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded">Close windows</span>
+                            <span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded">Use air purifier</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats Grid -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-white rounded-lg shadow-sm p-4">
+                    <div class="flex items-center space-x-2 mb-2">
+                        <i class="fas fa-thermometer-half text-orange-500"></i>
+                        <span class="text-gray-600 text-sm">Temperature</span>
+                    </div>
+                    <p class="text-xl font-semibold">28°C</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-sm p-4">
+                    <div class="flex items-center space-x-2 mb-2">
+                        <i class="fas fa-wind text-blue-500"></i>
+                        <span class="text-gray-600 text-sm">Wind Speed</span>
+                    </div>
+                    <p class="text-xl font-semibold">12 km/h</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-sm p-4">
+                    <div class="flex items-center space-x-2 mb-2">
+                        <i class="fas fa-tint text-blue-400"></i>
+                        <span class="text-gray-600 text-sm">Humidity</span>
+                    </div>
+                    <p class="text-xl font-semibold">65%</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-sm p-4">
+                    <div class="flex items-center space-x-2 mb-2">
+                        <i class="fas fa-gauge text-gray-500"></i>
+                        <span class="text-gray-600 text-sm">Pressure</span>
+                    </div>
+                    <p class="text-xl font-semibold">1013 hPa</p>
+                </div>
+            </div>
+
+            <!-- Pollutants Breakdown -->
+            <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                <h3 class="font-semibold text-gray-900 mb-4">Pollutant Breakdown</h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">PM2.5</span>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-20 bg-gray-200 rounded-full h-2">
+                                <div class="bg-red-500 h-2 rounded-full" style="width: 85%"></div>
+                            </div>
+                            <span class="text-sm font-medium w-12">158 μg/m³</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">PM10</span>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-20 bg-gray-200 rounded-full h-2">
+                                <div class="bg-orange-500 h-2 rounded-full" style="width: 70%"></div>
+                            </div>
+                            <span class="text-sm font-medium w-12">124 μg/m³</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">NO₂</span>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-20 bg-gray-200 rounded-full h-2">
+                                <div class="bg-yellow-500 h-2 rounded-full" style="width: 45%"></div>
+                            </div>
+                            <span class="text-sm font-medium w-12">45 μg/m³</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">O₃</span>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-20 bg-gray-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full" style="width: 30%"></div>
+                            </div>
+                            <span class="text-sm font-medium w-12">32 μg/m³</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Forecast Chart -->
+            <div class="bg-white rounded-xl shadow-sm p-4">
+                <h3 class="font-semibold text-gray-900 mb-4">72-Hour Forecast</h3>
+                <div class="h-48 flex items-end justify-between space-x-1">
+                    <!-- Mock chart bars -->
+                    <div class="flex-1 bg-gradient-to-t from-red-200 to-red-500 rounded-t" style="height: 80%">
+                        <div class="text-center text-xs text-white pt-2">245</div>
+                    </div>
+                    <div class="flex-1 bg-gradient-to-t from-red-200 to-red-500 rounded-t" style="height: 75%">
+                        <div class="text-center text-xs text-white pt-2">238</div>
+                    </div>
+                    <div class="flex-1 bg-gradient-to-t from-orange-200 to-orange-500 rounded-t" style="height: 60%">
+                        <div class="text-center text-xs text-white pt-2">185</div>
+                    </div>
+                    <div class="flex-1 bg-gradient-to-t from-orange-200 to-orange-500 rounded-t" style="height: 55%">
+                        <div class="text-center text-xs text-white pt-2">172</div>
+                    </div>
+                    <div class="flex-1 bg-gradient-to-t from-yellow-200 to-yellow-500 rounded-t" style="height: 45%">
+                        <div class="text-center text-xs text-white pt-2">142</div>
+                    </div>
+                    <div class="flex-1 bg-gradient-to-t from-yellow-200 to-yellow-500 rounded-t" style="height: 40%">
+                        <div class="text-center text-xs text-white pt-2">128</div>
+                    </div>
+                    <div class="flex-1 bg-gradient-to-t from-green-200 to-green-500 rounded-t" style="height: 25%">
+                        <div class="text-center text-xs text-white pt-2">98</div>
+                    </div>
+                </div>
+                <div class="flex justify-between text-xs text-gray-500 mt-2">
+                    <span>Now</span>
+                    <span>12h</span>
+                    <span>24h</span>
+                    <span>36h</span>
+                    <span>48h</span>
+                    <span>60h</span>
+                    <span>72h</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Citizen Map Tab -->
+        <div id="citizenMap" class="citizen-content hidden p-4 pb-20 md:pb-4">
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-gray-200">
+                    <h3 class="font-semibold text-gray-900">Air Quality Map</h3>
+                    <p class="text-gray-600 text-sm">Real-time AQI data across regions</p>
+                </div>
+                
+                <!-- Map Controls -->
+                <div class="p-4 bg-gray-50 border-b border-gray-200">
+                    <div class="flex flex-wrap gap-2">
+                        <button class="bg-blue-600 text-white px-3 py-1 rounded text-sm">Heatmap</button>
+                        <button class="bg-gray-200 text-gray-700 px-3 py-1 rounded text-sm">Stations</button>
+                        <button class="bg-gray-200 text-gray-700 px-3 py-1 rounded text-sm">Hazards</button>
+                        <button class="bg-gray-200 text-gray-700 px-3 py-1 rounded text-sm">Wind</button>
+                    </div>
+                </div>
+
+                <!-- Map Area -->
+                <div class="relative h-96 bg-gray-100">
+                    <!-- Background map representing India -->
+                    <div class="absolute inset-0 bg-gradient-to-br from-green-100 via-yellow-100 to-red-100 opacity-70"></div>
+                    
+                    <!-- Mock AQI pins for different cities -->
+                    <div class="absolute top-16 left-20">
+                        <div class="bg-red-500 text-white rounded-full w-12 h-12 flex items-center justify-center text-xs font-bold shadow-lg animate-pulse">
+                            253
+                        </div>
+                        <div class="text-xs text-center mt-1 font-medium">Delhi</div>
+                    </div>
+                    
+                    <div class="absolute top-32 right-24">
+                        <div class="bg-orange-500 text-white rounded-full w-12 h-12 flex items-center justify-center text-xs font-bold shadow-lg">
+                            178
+                        </div>
+                        <div class="text-xs text-center mt-1 font-medium">Mumbai</div>
+                    </div>
+                    
+                    <div class="absolute bottom-20 right-20">
+                        <div class="bg-yellow-500 text-white rounded-full w-12 h-12 flex items-center justify-center text-xs font-bold shadow-lg">
+                            95
+                        </div>
+                        <div class="text-xs text-center mt-1 font-medium">Bangalore</div>
+                    </div>
+                    
+                    <div class="absolute top-24 left-32">
+                        <div class="bg-green-500 text-white rounded-full w-12 h-12 flex items-center justify-center text-xs font-bold shadow-lg">
+                            42
+                        </div>
+                        <div class="text-xs text-center mt-1 font-medium">Goa</div>
+                    </div>
+
+                    <!-- Hazard pins -->
+                    <div class="absolute top-20 left-28">
+                        <div class="bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center shadow-lg">
+                            <i class="fas fa-fire text-xs"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="absolute bottom-32 left-16">
+                        <div class="bg-gray-600 text-white rounded-full w-8 h-8 flex items-center justify-center shadow-lg">
+                            <i class="fas fa-industry text-xs"></i>
+                        </div>
+                    </div>
+
+                    <!-- Map zoom controls -->
+                    <div class="absolute top-4 right-4 flex flex-col space-y-1">
+                        <button class="bg-white shadow-md w-8 h-8 rounded flex items-center justify-center hover:bg-gray-50">
+                            <i class="fas fa-plus text-xs"></i>
+                        </button>
+                        <button class="bg-white shadow-md w-8 h-8 rounded flex items-center justify-center hover:bg-gray-50">
+                            <i class="fas fa-minus text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AQI Legend -->
+                <div class="p-4 bg-gray-50">
+                    <h4 class="font-medium text-gray-900 mb-2">AQI Scale</h4>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <div class="flex items-center space-x-1">
+                            <div class="w-4 h-4 bg-green-500 rounded"></div>
+                            <span>Good (0-50)</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <div class="w-4 h-4 bg-yellow-500 rounded"></div>
+                            <span>Moderate (51-100)</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <div class="w-4 h-4 bg-orange-500 rounded"></div>
+                            <span>Unhealthy for Sensitive (101-200)</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <div class="w-4 h-4 bg-red-500 rounded"></div>
+                            <span>Unhealthy (201-300)</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <div class="w-4 h-4 bg-purple-500 rounded"></div>
+                            <span>Very Unhealthy (301-400)</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <div class="w-4 h-4 bg-red-800 rounded"></div>
+                            <span>Hazardous (401+)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Citizen Notifications Tab -->
+        <div id="citizenNotifications" class="citizen-content hidden p-4 pb-20 md:pb-4">
+            <div class="space-y-4">
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg">
+                    <div class="flex items-start">
+                        <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-red-800">Air Quality Alert</h4>
+                            <p class="text-red-700 text-sm mt-1">AQI has reached unhealthy levels in your area. Limit outdoor activities.</p>
+                            <p class="text-red-600 text-xs mt-2">2 minutes ago</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg">
+                    <div class="flex items-start">
+                        <i class="fas fa-info-circle text-yellow-500 mt-1 mr-3"></i>
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-yellow-800">Weather Update</h4>
+                            <p class="text-yellow-700 text-sm mt-1">Wind speed has increased. Air quality may improve in the next few hours.</p>
+                            <p class="text-yellow-600 text-xs mt-2">1 hour ago</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg">
+                    <div class="flex items-start">
+                        <i class="fas fa-chart-line text-blue-500 mt-1 mr-3"></i>
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-blue-800">Weekly Report</h4>
+                            <p class="text-blue-700 text-sm mt-1">Your area's AQI has improved by 15% compared to last week.</p>
+                            <p class="text-blue-600 text-xs mt-2">3 hours ago</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg">
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-green-800">Good Air Quality</h4>
+                            <p class="text-green-700 text-sm mt-1">Air quality has improved to good levels. Great time for outdoor activities!</p>
+                            <p class="text-green-600 text-xs mt-2">Yesterday</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Citizen Profile Tab -->
+        <div id="citizenProfile" class="citizen-content hidden p-4 pb-20 md:pb-4">
+            <div class="space-y-6">
+                <!-- Profile Header -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-blue-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-gray-900">John Doe</h3>
+                            <p class="text-gray-600">Citizen User</p>
+                            <p class="text-gray-500 text-sm">New Delhi, India</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Health Profile -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="font-semibold text-gray-900 mb-4">Health Profile</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Respiratory Sensitivity</span>
+                            <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-sm">Moderate</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Age Group</span>
+                            <span class="text-gray-900">25-35</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Activity Level</span>
+                            <span class="text-gray-900">Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notification Settings -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="font-semibold text-gray-900 mb-4">Notification Settings</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700">AQI Alerts</span>
+                            <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                                <input type="checkbox" checked class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                <label class="toggle-label block overflow-hidden h-6 rounded-full bg-blue-600 cursor-pointer"></label>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700">Weather Updates</span>
+                            <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                                <input type="checkbox" checked class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                <label class="toggle-label block overflow-hidden h-6 rounded-full bg-blue-600 cursor-pointer"></label>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700">Weekly Reports</span>
+                            <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                                <input type="checkbox" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                <label class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- App Settings -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="font-semibold text-gray-900 mb-4">App Settings</h3>
+                    <div class="space-y-4">
+                        <button class="flex items-center justify-between w-full text-left">
+                            <span class="text-gray-700">Change Location</span>
+                            <i class="fas fa-chevron-right text-gray-400"></i>
+                        </button>
+                        <button class="flex items-center justify-between w-full text-left">
+                            <span class="text-gray-700">Units & Preferences</span>
+                            <i class="fas fa-chevron-right text-gray-400"></i>
+                        </button>
+                        <button class="flex items-center justify-between w-full text-left">
+                            <span class="text-gray-700">Data & Privacy</span>
+                            <i class="fas fa-chevron-right text-gray-400"></i>
+                        </button>
+                        <button class="flex items-center justify-between w-full text-left">
+                            <span class="text-gray-700">About VayuNetra</span>
+                            <i class="fas fa-chevron-right text-gray-400"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Mode Interface -->
+    <div id="adminMode" class="hidden">
+        <div class="flex h-screen bg-gray-50">
+            <!-- Admin Sidebar -->
+            <div class="w-64 bg-white shadow-lg">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-wind text-blue-600 text-2xl"></i>
+                        <div>
+                            <h1 class="text-xl font-bold text-gray-900">VayuNetra</h1>
+                            <p class="text-sm text-gray-600">Admin Dashboard</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <nav class="mt-6">
+                    <button onclick="showAdminTab('dashboard')" class="admin-tab w-full text-left px-6 py-3 flex items-center space-x-3 text-blue-600 bg-blue-50 border-r-4 border-blue-600">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button onclick="showAdminTab('districts')" class="admin-tab w-full text-left px-6 py-3 flex items-center space-x-3 text-gray-700 hover:bg-gray-50">
+                        <i class="fas fa-table"></i>
+                        <span>Districts</span>
+                    </button>
+                    <button onclick="showAdminTab('alerts')" class="admin-tab w-full text-left px-6 py-3 flex items-center space-x-3 text-gray-700 hover:bg-gray-50">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>Alert Control</span>
+                    </button>
+                    <button onclick="showAdminTab('analytics')" class="admin-tab w-full text-left px-6 py-3 flex items-center space-x-3 text-gray-700 hover:bg-gray-50">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Analytics</span>
+                    </button>
+                    <button onclick="showAdminTab('export')" class="admin-tab w-full text-left px-6 py-3 flex items-center space-x-3 text-gray-700 hover:bg-gray-50">
+                        <i class="fas fa-download"></i>
+                        <span>Export Data</span>
+                    </button>
+                </nav>
+
+                <div class="absolute bottom-0 w-64 p-6 border-t border-gray-200">
+                    <button onclick="switchToMode('selector')" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg flex items-center justify-center space-x-2">
+                        <i class="fas fa-exchange-alt"></i>
+                        <span>Switch Mode</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin Main Content -->
+            <div class="flex-1 overflow-auto">
+                <!-- Admin Dashboard Tab -->
+                <div id="adminDashboard" class="admin-content p-6">
+                    <!-- Header Stats -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm">Total Districts</p>
+                                    <p class="text-2xl font-bold text-gray-900">248</p>
+                                </div>
+                                <div class="bg-blue-100 p-3 rounded-lg">
+                                    <i class="fas fa-map text-blue-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm">Critical Alerts</p>
+                                    <p class="text-2xl font-bold text-red-600">23</p>
+                                </div>
+                                <div class="bg-red-100 p-3 rounded-lg">
+                                    <i class="fas fa-exclamation-triangle text-red-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm">Avg AQI</p>
+                                    <p class="text-2xl font-bold text-orange-600">156</p>
+                                </div>
+                                <div class="bg-orange-100 p-3 rounded-lg">
+                                    <i class="fas fa-wind text-orange-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm">Active Stations</p>
+                                    <p class="text-2xl font-bold text-green-600">1,247</p>
+                                </div>
+                                <div class="bg-green-100 p-3 rounded-lg">
+                                    <i class="fas fa-broadcast-tower text-green-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Map Dashboard -->
+                    <div class="bg-white rounded-lg shadow-sm mb-6">
+                        <div class="p-6 border-b border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-gray-900">Real-time Air Quality Map</h3>
+                                <div class="flex space-x-2">
+                                    <select class="border border-gray-300 rounded px-3 py-1 text-sm">
+                                        <option>All Pollutants</option>
+                                        <option>PM2.5</option>
+                                        <option>PM10</option>
+                                        <option>NO₂</option>
+                                        <option>O₃</option>
+                                    </select>
+                                    <button class="bg-blue-600 text-white px-4 py-1 rounded text-sm hover:bg-blue-700">
+                                        <i class="fas fa-sync-alt mr-1"></i>Refresh
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="relative h-96 bg-gray-100">
+                            <!-- Enhanced map view for admin -->
+                            <div class="absolute inset-0 bg-gradient-to-br from-green-100 via-yellow-100 via-orange-100 to-red-100 opacity-70"></div>
+                            
+                            <!-- More detailed district pins -->
+                            <div class="absolute top-12 left-16">
+                                <div class="bg-red-600 text-white rounded-lg px-2 py-1 text-xs font-bold shadow-lg animate-pulse">
+                                    Delhi: 253
+                                </div>
+                            </div>
+                            
+                            <div class="absolute top-28 right-20">
+                                <div class="bg-orange-600 text-white rounded-lg px-2 py-1 text-xs font-bold shadow-lg">
+                                    Mumbai: 178
+                                </div>
+                            </div>
+                            
+                            <div class="absolute bottom-16 right-16">
+                                <div class="bg-yellow-600 text-white rounded-lg px-2 py-1 text-xs font-bold shadow-lg">
+                                    Bangalore: 95
+                                </div>
+                            </div>
+                            
+                            <div class="absolute top-20 left-28">
+                                <div class="bg-green-600 text-white rounded-lg px-2 py-1 text-xs font-bold shadow-lg">
+                                    Goa: 42
+                                </div>
+                            </div>
+
+                            <div class="absolute bottom-20 left-20">
+                                <div class="bg-purple-600 text-white rounded-lg px-2 py-1 text-xs font-bold shadow-lg">
+                                    Kanpur: 315
+                                </div>
+                            </div>
+
+                            <!-- Hazard indicators -->
+                            <div class="absolute top-16 left-24">
+                                <div class="bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-lg">
+                                    <i class="fas fa-fire text-xs"></i>
+                                </div>
+                            </div>
+                            
+                            <div class="absolute bottom-28 left-12">
+                                <div class="bg-gray-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-lg">
+                                    <i class="fas fa-industry text-xs"></i>
+                                </div>
+                            </div>
+
+                            <!-- Control panel -->
+                            <div class="absolute top-4 left-4 bg-white rounded-lg shadow-lg p-3">
+                                <h4 class="font-medium text-gray-900 mb-2 text-sm">Map Controls</h4>
+                                <div class="space-y-2">
+                                    <label class="flex items-center text-sm">
+                                        <input type="checkbox" checked class="mr-2">
+                                        <span>Heatmap</span>
+                                    </label>
+                                    <label class="flex items-center text-sm">
+                                        <input type="checkbox" checked class="mr-2">
+                                        <span>Stations</span>
+                                    </label>
+                                    <label class="flex items-center text-sm">
+                                        <input type="checkbox" checked class="mr-2">
+                                        <span>Hazards</span>
+                                    </label>
+                                    <label class="flex items-center text-sm">
+                                        <input type="checkbox" class="mr-2">
+                                        <span>Wind Flow</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Alerts -->
+                    <div class="bg-white rounded-lg shadow-sm">
+                        <div class="p-6 border-b border-gray-200">
+                            <h3 class="text-lg font-semibold text-gray-900">Recent Alerts</h3>
+                        </div>
+                        <div class="divide-y divide-gray-200">
+                            <div class="p-6 flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <div class="bg-red-100 p-2 rounded-lg">
+                                        <i class="fas fa-exclamation-triangle text-red-600"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-medium text-gray-900">Critical AQI in Delhi NCR</h4>
+                                        <p class="text-gray-600 text-sm">AQI reached 340 (Hazardous level)</p>
+                                        <p class="text-gray-500 text-xs">5 minutes ago</p>
+                                    </div>
+                                </div>
+                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">CRITICAL</span>
+                            </div>
+                            
+                            <div class="p-6 flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <div class="bg-orange-100 p-2 rounded-lg">
+                                        <i class="fas fa-fire text-orange-600"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-medium text-gray-900">Crop Burning Detected</h4>
+                                        <p class="text-gray-600 text-sm">Satellite detected crop burning in Punjab</p>
+                                        <p class="text-gray-500 text-xs">2 hours ago</p>
+                                    </div>
+                                </div>
+                                <span class="bg-orange-100 text-orange-800 px-2 py-1 rounded text-sm">HIGH</span>
+                            </div>
+                            
+                            <div class="p-6 flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <div class="bg-yellow-100 p-2 rounded-lg">
+                                        <i class="fas fa-wind text-yellow-600"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-medium text-gray-900">Weather Change Alert</h4>
+                                        <p class="text-gray-600 text-sm">Wind direction shift may affect pollution dispersion</p>
+                                        <p class="text-gray-500 text-xs">4 hours ago</p>
+                                    </div>
+                                </div>
+                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-sm">MEDIUM</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Districts Tab -->
+                <div id="adminDistricts" class="admin-content hidden p-6">
+                    <div class="bg-white rounded-lg shadow-sm">
+                        <div class="p-6 border-b border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-gray-900">District Monitoring</h3>
+                                <div class="flex space-x-2">
+                                    <input type="search" placeholder="Search districts..." class="border border-gray-300 rounded px-3 py-2 text-sm">
+                                    <button class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">
+                                        <i class="fas fa-filter mr-1"></i>Filter
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">District</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Current AQI</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trend</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Risk Level</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Forecast</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <div class="text-sm font-medium text-gray-900">New Delhi</div>
+                                                <div class="text-sm text-gray-500 ml-2">DL001</div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">253 - Unhealthy</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <i class="fas fa-arrow-up text-red-500 mr-1"></i>
+                                                <span class="text-sm text-red-600">+12%</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Critical</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <i class="fas fa-exclamation-triangle text-orange-500 mr-1"></i>
+                                                <span class="text-sm text-gray-900">May breach 300</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <button class="text-blue-600 hover:text-blue-900 mr-3">View Details</button>
+                                            <button class="text-red-600 hover:text-red-900">Send Alert</button>
+                                        </td>
+                                    </tr>
+                                    
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <div class="text-sm font-medium text-gray-900">Mumbai</div>
+                                                <div class="text-sm text-gray-500 ml-2">MH001</div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">178 - Unhealthy for Sensitive</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <i class="fas fa-arrow-down text-green-500 mr-1"></i>
+                                                <span class="text-sm text-green-600">-5%</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">High</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <i class="fas fa-check-circle text-green-500 mr-1"></i>
+                                                <span class="text-sm text-gray-900">Stable</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <button class="text-blue-600 hover:text-blue-900 mr-3">View Details</button>
+                                            <button class="text-orange-600 hover:text-orange-900">Monitor</button>
+                                        </td>
+                                    </tr>
+                                    
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <div class="text-sm font-medium text-gray-900">Bangalore</div>
+                                                <div class="text-sm text-gray-500 ml-2">KA001</div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">95 - Moderate</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <i class="fas fa-minus text-gray-500 mr-1"></i>
+                                                <span class="text-sm text-gray-600">0%</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Medium</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <i class="fas fa-check-circle text-green-500 mr-1"></i>
+                                                <span class="text-sm text-gray-900">Good</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <button class="text-blue-600 hover:text-blue-900 mr-3">View Details</button>
+                                            <button class="text-gray-600 hover:text-gray-900">Monitor</button>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <div class="text-sm font-medium text-gray-900">Kanpur</div>
+                                                <div class="text-sm text-gray-500 ml-2">UP001</div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">315 - Very Unhealthy</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <i class="fas fa-arrow-up text-red-500 mr-1"></i>
+                                                <span class="text-sm text-red-600">+20%</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Critical</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <i class="fas fa-exclamation-triangle text-red-500 mr-1"></i>
+                                                <span class="text-sm text-gray-900">May reach Hazardous</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <button class="text-blue-600 hover:text-blue-900 mr-3">View Details</button>
+                                            <button class="text-red-600 hover:text-red-900">Emergency Alert</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="px-6 py-3 bg-gray-50 border-t border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <div class="text-sm text-gray-700">
+                                    Showing 1-4 of 248 districts
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Previous</button>
+                                    <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Next</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Alerts Tab -->
+                <div id="adminAlerts" class="admin-content hidden p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Emergency Alert Control -->
+                        <div class="bg-white rounded-lg shadow-sm">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900">Emergency Alert Control</h3>
+                                <p class="text-gray-600 text-sm">Trigger immediate alerts to citizens in affected areas</p>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Select District</label>
+                                        <select class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                                            <option>New Delhi</option>
+                                            <option>Mumbai</option>
+                                            <option>Kanpur</option>
+                                            <option>Gurgaon</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Alert Type</label>
+                                        <select class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                                            <option>Critical AQI Level</option>
+                                            <option>Hazardous Conditions</option>
+                                            <option>Health Emergency</option>
+                                            <option>Pollution Source Alert</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                                        <textarea class="w-full border border-gray-300 rounded-lg px-3 py-2" rows="3" placeholder="Enter custom alert message...">Air quality has reached critical levels. Please stay indoors and avoid outdoor activities.</textarea>
+                                    </div>
+                                    
+                                    <button onclick="triggerEmergencyAlert()" class="w-full bg-red-600 text-white py-3 rounded-lg hover:bg-red-700 flex items-center justify-center space-x-2">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <span>TRIGGER EMERGENCY ALERT</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Alert History -->
+                        <div class="bg-white rounded-lg shadow-sm">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900">Recent Alerts Sent</h3>
+                            </div>
+                            <div class="divide-y divide-gray-200 max-h-96 overflow-y-auto">
+                                <div class="p-4">
+                                    <div class="flex items-start justify-between">
+                                        <div class="flex-1">
+                                            <div class="flex items-center space-x-2">
+                                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs">CRITICAL</span>
+                                                <span class="text-sm font-medium text-gray-900">New Delhi</span>
+                                            </div>
+                                            <p class="text-gray-600 text-sm mt-1">AQI reached hazardous levels. Citizens advised to stay indoors.</p>
+                                            <p class="text-gray-500 text-xs mt-1">Sent 10 minutes ago • 2.5M recipients</p>
+                                        </div>
+                                        <i class="fas fa-check-circle text-green-500"></i>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-4">
+                                    <div class="flex items-start justify-between">
+                                        <div class="flex-1">
+                                            <div class="flex items-center space-x-2">
+                                                <span class="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs">HIGH</span>
+                                                <span class="text-sm font-medium text-gray-900">Kanpur</span>
+                                            </div>
+                                            <p class="text-gray-600 text-sm mt-1">Crop burning detected. Air quality expected to deteriorate.</p>
+                                            <p class="text-gray-500 text-xs mt-1">Sent 2 hours ago • 850K recipients</p>
+                                        </div>
+                                        <i class="fas fa-check-circle text-green-500"></i>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-4">
+                                    <div class="flex items-start justify-between">
+                                        <div class="flex-1">
+                                            <div class="flex items-center space-x-2">
+                                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs">MEDIUM</span>
+                                                <span class="text-sm font-medium text-gray-900">Mumbai</span>
+                                            </div>
+                                            <p class="text-gray-600 text-sm mt-1">Weather conditions may improve air quality in evening.</p>
+                                            <p class="text-gray-500 text-xs mt-1">Sent 5 hours ago • 1.2M recipients</p>
+                                        </div>
+                                        <i class="fas fa-check-circle text-green-500"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alert Statistics -->
+                    <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm">Alerts Sent Today</p>
+                                    <p class="text-2xl font-bold text-gray-900">47</p>
+                                </div>
+                                <div class="bg-blue-100 p-3 rounded-lg">
+                                    <i class="fas fa-bell text-blue-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm">Citizens Reached</p>
+                                    <p class="text-2xl font-bold text-gray-900">8.7M</p>
+                                </div>
+                                <div class="bg-green-100 p-3 rounded-lg">
+                                    <i class="fas fa-users text-green-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm">Response Rate</p>
+                                    <p class="text-2xl font-bold text-gray-900">94%</p>
+                                </div>
+                                <div class="bg-purple-100 p-3 rounded-lg">
+                                    <i class="fas fa-chart-line text-purple-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Analytics Tab -->
+                <div id="adminAnalytics" class="admin-content hidden p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <!-- Model Performance Chart -->
+                        <div class="bg-white rounded-lg shadow-sm">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900">Model Performance (MAE/RMSE)</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="h-64 flex items-end justify-between space-x-2">
+                                    <!-- Mock bar chart for MAE -->
+                                    <div class="flex-1 text-center">
+                                        <div class="bg-blue-500 rounded-t" style="height: 120px; margin-bottom: 8px;"></div>
+                                        <div class="text-xs text-gray-600">MAE</div>
+                                        <div class="text-sm font-semibold">12.5</div>
+                                    </div>
+                                    <div class="flex-1 text-center">
+                                        <div class="bg-green-500 rounded-t" style="height: 100px; margin-bottom: 8px;"></div>
+                                        <div class="text-xs text-gray-600">RMSE</div>
+                                        <div class="text-sm font-semibold">18.2</div>
+                                    </div>
+                                    <div class="flex-1 text-center">
+                                        <div class="bg-orange-500 rounded-t" style="height: 80px; margin-bottom: 8px;"></div>
+                                        <div class="text-xs text-gray-600">R²</div>
+                                        <div class="text-sm font-semibold">0.87</div>
+                                    </div>
+                                    <div class="flex-1 text-center">
+                                        <div class="bg-purple-500 rounded-t" style="height: 140px; margin-bottom: 8px;"></div>
+                                        <div class="text-xs text-gray-600">MAPE</div>
+                                        <div class="text-sm font-semibold">15.3%</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SHAP Feature Importance -->
+                        <div class="bg-white rounded-lg shadow-sm">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900">Feature Importance (SHAP)</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-3">
+                                    <div class="flex items-center">
+                                        <div class="w-20 text-sm text-gray-600">PM2.5</div>
+                                        <div class="flex-1 bg-gray-200 rounded-full h-4 mx-3">
+                                            <div class="bg-red-500 h-4 rounded-full" style="width: 85%"></div>
+                                        </div>
+                                        <div class="text-sm font-medium">0.85</div>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <div class="w-20 text-sm text-gray-600">Wind Speed</div>
+                                        <div class="flex-1 bg-gray-200 rounded-full h-4 mx-3">
+                                            <div class="bg-blue-500 h-4 rounded-full" style="width: 65%"></div>
+                                        </div>
+                                        <div class="text-sm font-medium">0.65</div>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <div class="w-20 text-sm text-gray-600">Temperature</div>
+                                        <div class="flex-1 bg-gray-200 rounded-full h-4 mx-3">
+                                            <div class="bg-orange-500 h-4 rounded-full" style="width: 45%"></div>
+                                        </div>
+                                        <div class="text-sm font-medium">0.45</div>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <div class="w-20 text-sm text-gray-600">Humidity</div>
+                                        <div class="flex-1 bg-gray-200 rounded-full h-4 mx-3">
+                                            <div class="bg-green-500 h-4 rounded-full" style="width: 35%"></div>
+                                        </div>
+                                        <div class="text-sm font-medium">0.35</div>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <div class="w-20 text-sm text-gray-600">Pressure</div>
+                                        <div class="flex-1 bg-gray-200 rounded-full h-4 mx-3">
+                                            <div class="bg-purple-500 h-4 rounded-full" style="width: 25%"></div>
+                                        </div>
+                                        <div class="text-sm font-medium">0.25</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Model Drift Monitoring -->
+                    <div class="bg-white rounded-lg shadow-sm">
+                        <div class="p-6 border-b border-gray-200">
+                            <h3 class="text-lg font-semibold text-gray-900">Model Drift Analysis</h3>
+                        </div>
+                        <div class="p-6">
+                            <div class="h-48 flex items-end justify-between space-x-1">
+                                <!-- Mock drift timeline -->
+                                <div class="flex-1 bg-gradient-to-t from-green-200 to-green-500 rounded-t" style="height: 30%"></div>
+                                <div class="flex-1 bg-gradient-to-t from-green-200 to-green-500 rounded-t" style="height: 35%"></div>
+                                <div class="flex-1 bg-gradient-to-t from-yellow-200 to-yellow-500 rounded-t" style="height: 45%"></div>
+                                <div class="flex-1 bg-gradient-to-t from-yellow-200 to-yellow-500 rounded-t" style="height: 50%"></div>
+                                <div class="flex-1 bg-gradient-to-t from-orange-200 to-orange-500 rounded-t" style="height: 65%"></div>
+                                <div class="flex-1 bg-gradient-to-t from-orange-200 to-orange-500 rounded-t" style="height: 70%"></div>
+                                <div class="flex-1 bg-gradient-to-t from-red-200 to-red-500 rounded-t" style="height: 85%"></div>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-500 mt-2">
+                                <span>Week 1</span>
+                                <span>Week 2</span>
+                                <span>Week 3</span>
+                                <span>Week 4</span>
+                                <span>Week 5</span>
+                                <span>Week 6</span>
+                                <span>Week 7</span>
+                            </div>
+                            <div class="mt-4 flex items-center justify-between">
+                                <div>
+                                    <span class="text-gray-600">Current Drift Score:</span>
+                                    <span class="font-semibold text-red-600 ml-2">0.78</span>
+                                </div>
+                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">Retraining Required</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Export Tab -->
+                <div id="adminExport" class="admin-content hidden p-6">
+                    <div class="bg-white rounded-lg shadow-sm">
+                        <div class="p-6 border-b border-gray-200">
+                            <h3 class="text-lg font-semibold text-gray-900">Data Export</h3>
+                            <p class="text-gray-600 text-sm">Export air quality data for analysis and reporting</p>
+                        </div>
+                        <div class="p-6">
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <!-- Export Configuration -->
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Select Districts</label>
+                                        <div class="border border-gray-300 rounded-lg p-3 max-h-40 overflow-y-auto">
+                                            <label class="flex items-center mb-2">
+                                                <input type="checkbox" checked class="mr-2">
+                                                <span>New Delhi</span>
+                                            </label>
+                                            <label class="flex items-center mb-2">
+                                                <input type="checkbox" checked class="mr-2">
+                                                <span>Mumbai</span>
+                                            </label>
+                                            <label class="flex items-center mb-2">
+                                                <input type="checkbox" class="mr-2">
+                                                <span>Bangalore</span>
+                                            </label>
+                                            <label class="flex items-center mb-2">
+                                                <input type="checkbox" class="mr-2">
+                                                <span>Kanpur</span>
+                                            </label>
+                                            <label class="flex items-center mb-2">
+                                                <input type="checkbox" class="mr-2">
+                                                <span>Pune</span>
+                                            </label>
+                                            <button class="text-blue-600 text-sm">Select All</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Date Range</label>
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <input type="date" class="border border-gray-300 rounded-lg px-3 py-2" value="2024-01-01">
+                                            <input type="date" class="border border-gray-300 rounded-lg px-3 py-2" value="2024-01-31">
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Data Type</label>
+                                        <div class="space-y-2">
+                                            <label class="flex items-center">
+                                                <input type="checkbox" checked class="mr-2">
+                                                <span>Real-time AQI Data</span>
+                                            </label>
+                                            <label class="flex items-center">
+                                                <input type="checkbox" checked class="mr-2">
+                                                <span>Historical Data</span>
+                                            </label>
+                                            <label class="flex items-center">
+                                                <input type="checkbox" class="mr-2">
+                                                <span>Weather Data</span>
+                                            </label>
+                                            <label class="flex items-center">
+                                                <input type="checkbox" class="mr-2">
+                                                <span>Forecast Data</span>
+                                            </label>
+                                            <label class="flex items-center">
+                                                <input type="checkbox" class="mr-2">
+                                                <span>Alert History</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Export Format</label>
+                                        <select class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                                            <option>CSV (Comma Separated Values)</option>
+                                            <option>JSON (JavaScript Object Notation)</option>
+                                            <option>Excel (XLSX)</option>
+                                            <option>PDF Report</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <button onclick="exportData()" class="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 flex items-center justify-center space-x-2">
+                                        <i class="fas fa-download"></i>
+                                        <span>EXPORT DATA</span>
+                                    </button>
+                                </div>
+
+                                <!-- Export History -->
+                                <div>
+                                    <h4 class="font-medium text-gray-900 mb-4">Recent Exports</h4>
+                                    <div class="space-y-3">
+                                        <div class="border border-gray-200 rounded-lg p-3">
+                                            <div class="flex items-start justify-between">
+                                                <div>
+                                                    <h5 class="font-medium text-gray-900">Delhi_Mumbai_AQI_Data.csv</h5>
+                                                    <p class="text-gray-600 text-sm">2 districts • 30 days • Real-time & Historical</p>
+                                                    <p class="text-gray-500 text-xs">Exported 2 hours ago • 2.5 MB</p>
+                                                </div>
+                                                <div class="flex space-x-2">
+                                                    <button class="text-blue-600 hover:text-blue-800">
+                                                        <i class="fas fa-download"></i>
+                                                    </button>
+                                                    <button class="text-gray-600 hover:text-gray-800">
+                                                        <i class="fas fa-share"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="border border-gray-200 rounded-lg p-3">
+                                            <div class="flex items-start justify-between">
+                                                <div>
+                                                    <h5 class="font-medium text-gray-900">Weekly_Report_All_Districts.pdf</h5>
+                                                    <p class="text-gray-600 text-sm">248 districts • 7 days • Summary Report</p>
+                                                    <p class="text-gray-500 text-xs">Exported yesterday • 18.7 MB</p>
+                                                </div>
+                                                <div class="flex space-x-2">
+                                                    <button class="text-blue-600 hover:text-blue-800">
+                                                        <i class="fas fa-download"></i>
+                                                    </button>
+                                                    <button class="text-gray-600 hover:text-gray-800">
+                                                        <i class="fas fa-share"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="border border-gray-200 rounded-lg p-3">
+                                            <div class="flex items-start justify-between">
+                                                <div>
+                                                    <h5 class="font-medium text-gray-900">Forecast_Data_NCR.json</h5>
+                                                    <p class="text-gray-600 text-sm">5 districts • 72h forecast • JSON format</p>
+                                                    <p class="text-gray-500 text-xs">Exported 3 days ago • 890 KB</p>
+                                                </div>
+                                                <div class="flex space-x-2">
+                                                    <button class="text-blue-600 hover:text-blue-800">
+                                                        <i class="fas fa-download"></i>
+                                                    </button>
+                                                    <button class="text-gray-600 hover:text-gray-800">
+                                                        <i class="fas fa-share"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mode switching functionality
+        (function() {
+            function switchToMode(mode) {
+                const modeSelector = document.getElementById('modeSelector');
+                const citizenMode = document.getElementById('citizenMode');
+                const adminMode = document.getElementById('adminMode');
+                
+                // Hide all modes first
+                modeSelector.classList.add('hidden');
+                citizenMode.classList.add('hidden');
+                adminMode.classList.add('hidden');
+                
+                // Show selected mode
+                if (mode === 'citizen') {
+                    citizenMode.classList.remove('hidden');
+                    showCitizenTab('home'); // Default to home tab
+                } else if (mode === 'admin') {
+                    adminMode.classList.remove('hidden');
+                    showAdminTab('dashboard'); // Default to dashboard tab
+                } else if (mode === 'selector') {
+                    modeSelector.classList.remove('hidden');
+                }
+            }
+
+            function showCitizenTab(tabName) {
+                // Hide all citizen content
+                const citizenContents = document.querySelectorAll('.citizen-content');
+                citizenContents.forEach(content => content.classList.add('hidden'));
+                
+                // Remove active class from all tabs
+                const citizenTabs = document.querySelectorAll('.citizen-tab');
+                citizenTabs.forEach(tab => {
+                    tab.classList.remove('text-blue-600', 'active');
+                    tab.classList.add('text-gray-600');
+                });
+                
+                // Show selected content
+                document.getElementById(`citizen${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`).classList.remove('hidden');
+                
+                // Mark active tab (for mobile navigation)
+                event.target.closest('.citizen-tab').classList.add('text-blue-600', 'active');
+                event.target.closest('.citizen-tab').classList.remove('text-gray-600');
+            }
+
+            function showAdminTab(tabName) {
+                // Hide all admin content
+                const adminContents = document.querySelectorAll('.admin-content');
+                adminContents.forEach(content => content.classList.add('hidden'));
+                
+                // Remove active class from all tabs
+                const adminTabs = document.querySelectorAll('.admin-tab');
+                adminTabs.forEach(tab => {
+                    tab.classList.remove('text-blue-600', 'bg-blue-50', 'border-r-4', 'border-blue-600');
+                    tab.classList.add('text-gray-700');
+                });
+                
+                // Show selected content
+                const contentId = `admin${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`;
+                document.getElementById(contentId).classList.remove('hidden');
+                
+                // Mark active tab
+                event.target.closest('.admin-tab').classList.add('text-blue-600', 'bg-blue-50', 'border-r-4', 'border-blue-600');
+                event.target.closest('.admin-tab').classList.remove('text-gray-700');
+            }
+
+            function triggerEmergencyAlert() {
+                // Simulate emergency alert trigger
+                const alertButton = event.target;
+                const originalText = alertButton.innerHTML;
+                
+                alertButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending Alert...';
+                alertButton.disabled = true;
+                
+                setTimeout(() => {
+                    alertButton.innerHTML = '<i class="fas fa-check mr-2"></i>Alert Sent Successfully';
+                    alertButton.classList.remove('bg-red-600', 'hover:bg-red-700');
+                    alertButton.classList.add('bg-green-600');
+                    
+                    setTimeout(() => {
+                        alertButton.innerHTML = originalText;
+                        alertButton.classList.remove('bg-green-600');
+                        alertButton.classList.add('bg-red-600', 'hover:bg-red-700');
+                        alertButton.disabled = false;
+                    }, 2000);
+                }, 1500);
+                
+                // TODO: Implement actual emergency alert API call
+            }
+
+            function exportData() {
+                // Simulate data export
+                const exportButton = event.target;
+                const originalText = exportButton.innerHTML;
+                
+                exportButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Preparing Export...';
+                exportButton.disabled = true;
+                
+                setTimeout(() => {
+                    exportButton.innerHTML = '<i class="fas fa-check mr-2"></i>Export Ready for Download';
+                    exportButton.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                    exportButton.classList.add('bg-green-600');
+                    
+                    // Simulate file download
+                    const link = document.createElement('a');
+                    link.href = '#';
+                    link.download = 'vayunetra_export.csv';
+                    link.click();
+                    
+                    setTimeout(() => {
+                        exportButton.innerHTML = originalText;
+                        exportButton.classList.remove('bg-green-600');
+                        exportButton.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                        exportButton.disabled = false;
+                    }, 2000);
+                }, 2000);
+                
+                // TODO: Implement actual data export functionality
+            }
+
+            // Make functions available globally
+            window.switchToMode = switchToMode;
+            window.showCitizenTab = showCitizenTab;
+            window.showAdminTab = showAdminTab;
+            window.triggerEmergencyAlert = triggerEmergencyAlert;
+            window.exportData = exportData;
+        })();
+    </script>
+
+    <style>
+        /* Custom toggle switch styles */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #3B82F6;
+        }
+        
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #3B82F6;
+        }
+    </style>
+
+</body>
+</html>

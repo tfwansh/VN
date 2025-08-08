@@ -20,7 +20,7 @@ const getPollutantColor = (pollutant: string, value: number): string => {
   
   const limits = thresholds[pollutant] || [50, 100, 150, 200];
   
-  if (value <= limits[0]) return "bg-green-500";
+  if (value <= limits[0]) return  "bg-green-500";
   if (value <= limits[1]) return "bg-yellow-500"; 
   if (value <= limits[2]) return "bg-orange-500";
   if (value <= limits[3]) return "bg-red-500";
@@ -44,13 +44,14 @@ const getPollutantPercentage = (pollutant: string, value: number): number => {
 
 export default function PollutantBreakdown({ data }: PollutantBreakdownProps) {
   const pollutants = [
-    { key: 'pm25', name: 'PM2.5', value: Number(data.pm25) || 0 },
-    { key: 'pm10', name: 'PM10', value: Number(data.pm10) || 0 },
-    { key: 'no2', name: 'NO₂', value: Number(data.no2) || 0 },
-    { key: 'o3', name: 'O₃', value: Number(data.o3) || 0 },
-    { key: 'co', name: 'CO', value: Number(data.co) || 0 },
-    { key: 'so2', name: 'SO₂', value: Number(data.so2) || 0 },
-  ];
+  { key: 'pm2_5', name: 'PM2.5 (µg/m³)', value: Number(data.components.pm2_5) ?? 0 },
+  { key: 'pm10', name: 'PM10', value: Number(data.components.pm10) ?? 0 },
+  { key: 'no2', name: 'NO₂', value: Number(data.components.no2) ?? 0 },
+  { key: 'o3', name: 'O₃', value: Number(data.components.o3) ?? 0 },
+  { key: 'co', name: 'CO', value: Number(data.components.co) ?? 0 },
+  { key: 'so2', name: 'SO₂', value: Number(data.components.so2) ?? 0 },
+];
+
 
   return (
     <Card>
